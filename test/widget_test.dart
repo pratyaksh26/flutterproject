@@ -1,30 +1,107 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:project2/main.dart';
+import 'package:rm_field_portal/main.dart';
+import 'package:rm_field_portal/screens/dashboard_screen.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('LoginScreen renders all required elements and toggles state', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const RmFieldPortalApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('RM Field Portal'), findsOneWidget);
+    expect(
+      find.text('Sign in to manage daily customer visits'),
+      findsOneWidget,
+    );
+    expect(find.text('Employee ID'), findsOneWidget);
+    expect(find.text('e.g., EMP10429'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Keep me signed in'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Internal Use Only • v1.0.0'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    // Password starts obscured.
+    EditableText passwordField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.widgetWithText(TextFormField, 'Password'),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(passwordField.obscureText, isTrue);
+
+    // Toggle password visibility.
+    await tester.tap(find.byIcon(Icons.visibility_outlined));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    passwordField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.widgetWithText(TextFormField, 'Password'),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(passwordField.obscureText, isFalse);
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+
+    // Toggle Keep me signed in checkbox.
+    Checkbox checkbox = tester.widget<Checkbox>(find.byType(Checkbox));
+    expect(checkbox.value, isFalse);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    checkbox = tester.widget<Checkbox>(find.byType(Checkbox));
+    expect(checkbox.value, isTrue);
+
+    // Tapping Sign In navigates to DashboardScreen.
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsOneWidget);
   });
+
+  testWidgets('LoginScreen renders without overflow on compact 360x640', (
+    WidgetTester tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const RmFieldPortalApp());
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Internal Use Only • v1.0.0'), findsOneWidget);
+  });
+
+  testWidgets('LoginScreen renders without overflow on standard 412x915', (
+    WidgetTester tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(412, 915);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const RmFieldPortalApp());
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Internal Use Only • v1.0.0'), findsOneWidget);
+  });
+
+  testWidgets(
+    'LoginScreen renders without overflow when soft keyboard is open on 360x640',
+    (WidgetTester tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(const RmFieldPortalApp());
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('RM Field Portal'), findsOneWidget);
+    },
+  );
 }
